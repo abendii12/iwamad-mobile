@@ -1,5 +1,7 @@
+import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useAuth } from '../context/AuthContext';
 import { useChat } from '../hooks/useChat';
 import { sendMessage } from '../lib/chat';
 import { askNotificationPermission } from '../lib/notifications';
@@ -11,6 +13,8 @@ type ChatPanelProps = {
 
 export default function ChatPanel({ eventId, eventTitle }: ChatPanelProps) {
   const { messages, status } = useChat(eventId, eventTitle);
+  const { user } = useAuth();
+  const router = useRouter();
   const [text, setText] = useState('');
   const isEmpty = text.trim() === '';
 
@@ -33,23 +37,35 @@ export default function ChatPanel({ eventId, eventTitle }: ChatPanelProps) {
     <View style={styles.panel}>
       <Text style={styles.heading}>Live chat</Text>
 
-      <TextInput
-        style={styles.input}
-        value={text}
-        onChangeText={setText}
-        placeholder="Write a message"
-        placeholderTextColor="#9ca3af"
-        maxLength={200}
-      />
+      {user ? (
+        <>
+          <TextInput
+            style={styles.input}
+            value={text}
+            onChangeText={setText}
+            placeholder="Write a message"
+            placeholderTextColor="#9ca3af"
+            maxLength={200}
+          />
 
-      <Pressable
-        onPress={handleSend}
-        disabled={isEmpty}
-        accessibilityRole="button"
-        style={isEmpty ? styles.buttonDisabled : styles.button}
-      >
-        <Text style={styles.buttonText}>Send</Text>
-      </Pressable>
+          <Pressable
+            onPress={handleSend}
+            disabled={isEmpty}
+            accessibilityRole="button"
+            style={isEmpty ? styles.buttonDisabled : styles.button}
+          >
+            <Text style={styles.buttonText}>Send</Text>
+          </Pressable>
+        </>
+      ) : (
+        <Pressable
+          onPress={() => router.push('/login')}
+          accessibilityRole="button"
+          style={styles.button}
+        >
+          <Text style={styles.buttonText}>Sign in to chat</Text>
+        </Pressable>
+      )}
 
       {status === 'connecting' && <Text style={styles.muted}>Connecting</Text>}
       {status === 'error' && <Text style={styles.error}>Chat unavailable</Text>}
